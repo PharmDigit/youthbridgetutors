@@ -137,6 +137,35 @@
   .tabs button.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
   .progress{height:10px;background:#F1F5F9;border-radius:99px;overflow:hidden;margin:.4rem 0}
   .progress i{display:block;height:100%;background:var(--leaf)}
+  /* Math practice (#/practice) */
+  .pq-set{margin:1.2rem 0 2rem}
+  .pq-folders{display:grid;gap:.8rem;margin-top:1rem}
+  .pq-folder{display:flex;gap:1rem;align-items:center;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  .pq-folder:hover{border-color:var(--sun);transform:translateY(-1px)}
+  .pq-ficon{font-size:2.4rem}
+  .pq-open{font-weight:700;color:var(--sun);white-space:nowrap}
+  .pq-head{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+  .pq-score{min-width:200px}
+  .pq-sec{margin:1.4rem 0 .5rem;color:var(--leaf)}
+  .pq{margin:.6rem 0}
+  .pq-n{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .pq-q{font-size:1.08rem;margin:.2rem 0 .7rem}
+  .pq-opts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  @media(max-width:600px){.pq-opts{grid-template-columns:1fr}}
+  .pq-L{display:inline-block;min-width:1.9rem;height:1.9rem;line-height:1.9rem;text-align:center;border-radius:50%;background:var(--leaf-light);color:var(--leaf);font-weight:800;margin-right:.6rem}
+  .pq-opt.right .pq-L{background:#16A34A;color:#fff} .pq-opt.wrong .pq-L{background:#DC2626;color:#fff}
+  .pq-opt{font:inherit;font-size:1.05rem;font-weight:600;text-align:left;padding:.6rem .9rem;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+  .pq-opt:hover:not(:disabled){border-color:var(--sun);background:#EFF6FF}
+  .pq-opt:disabled{cursor:default;opacity:.65}
+  .pq-opt.right{border-color:#16A34A;background:#DCFCE7;opacity:1}
+  
+  .pq-opt.wrong{border-color:#DC2626;background:#FEE2E2;opacity:1}
+  
+  .pq-opt.key{border-color:#16A34A;border-style:dashed}
+  .pq-fb{margin-top:.7rem;padding:.6rem .9rem;border-radius:10px;font-size:.95rem}
+  .pq-fb.ok{background:#F0FDF4;border:1px solid #BBF7D0}
+  .pq-fb.no{background:#FEF2F2;border:1px solid #FECACA}
+  .pq-fb.key{background:#F0F9FF;border:1px solid #BAE6FD}
   .legend{display:flex;gap:1rem;font-size:.85rem;color:var(--muted)} .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
   .agenda{display:flex;gap:6px;margin:.6rem 0}
   .agenda div{padding:.7rem .5rem;font-size:.82rem;text-align:center;color:#0F172A;border-radius:10px;min-width:92px;line-height:1.3}
@@ -2973,7 +3002,8 @@ const C = {
       <div style="flex:1;min-width:200px"><h3>${esc(c.title)}</h3>
         <span class="tag">${esc(s.name)}</span><span class="tag gray">${esc(c.grades || "")}</span>
         <div class="muted" style="font-size:.9rem;margin-top:.3rem">${tut.length ? "Tutor" + (tut.length > 1 ? "s" : "") + ": " + tut.map(t => esc(t.name.split(" ")[0])).join(", ") : "Tutor: to be assigned"}
-        </div>${c.description ? `<p class="muted" style="margin:.35rem 0 0;font-size:.92rem">${esc(c.description)}</p>` : ""}</div>
+        </div>${c.description ? `<p class="muted" style="margin:.35rem 0 0;font-size:.92rem">${esc(c.description)}</p>` : ""}
+        ${s.id === "math" && Auth.current() ? `<a class="btn alt sm" href="#/practice" style="margin-top:.5rem">📝 Math Practice (${PRACTICE_SETS.reduce((n, x) => n + x.questions.length, 0)} questions)</a>` : ""}</div>
       <div style="min-width:210px"><div class="time">${hasTime(c) ? classTime(c) : "Flexible time"}</div>
         <span class="muted">${hasTime(c) ? `Your time · about ${c.durationMin || 55} min · ${classTime(c, CONFIG.homeTz)} Houston` : (c.scheduleNote ? esc(c.scheduleNote) : "You and your tutor choose the time together")}</span>
         <div style="margin-top:.5rem">${action}</div></div></div>`;
@@ -2983,6 +3013,63 @@ const C = {
       <span class="tag ${obj[o.id] ? "" : "gray"}" style="min-width:74px;text-align:center">${obj[o.id] ? "Met" : "Pending"}</span><span>${esc(o.text)}</span></div>`).join("")}</div>`;
   }
 };
+
+/* ============================================================
+   MATH PRACTICE — question sets shown to logged-in students and volunteers (#/practice)
+   Questions are grouped into weekly folders (Week 1, Week 2, …) by each set's "week".
+   To add next week's questions: copy one whole set object below, give it a new "id",
+   set "week": 2 (and "weekLabel" if you like), and change the title and questions.
+   A week can hold several sets (topics). In each question, "a" is the correct answer;
+   it is listed first here, and the A–D options are shuffled on screen.
+   ============================================================ */
+const PRACTICE_SETS = [
+  { id: "alg-expr-b7", week: 1, weekLabel: "Dec 2026", subject: "math", title: "Algebraic Expressions",
+    level: "Basic 7 (Grade 7) · Strand 2: Algebra",
+    intro: "Write expressions from words, collect like terms, multiply and divide, and substitute values.",
+    questions: [
+      { s: "Words → expressions", q: "Write as an expression: <b>7 more than a number m</b>", a: "m + 7", o: ["7m", "m − 7", "7 − m"], e: "“More than” means add: m + 7." },
+      { s: "Words → expressions", q: "Write as an expression: <b>5 less than a number x</b>", a: "x − 5", o: ["5 − x", "5x", "x + 5"], e: "“5 less than x” starts with x, then takes 5 away: x − 5." },
+      { s: "Words → expressions", q: "Write as an expression: <b>4 less than twice a number n</b>", a: "2n − 4", o: ["4 − 2n", "2(n − 4)", "4n − 2"], e: "Twice n is 2n; 4 less than that is 2n − 4." },
+      { s: "Words → expressions", q: "Kofi is <b>x</b> years old. His sister is 5 years younger. How old is his sister?", a: "x − 5", o: ["x + 5", "5x", "5 − x"], e: "Younger means fewer years: x − 5." },
+      { s: "Words → expressions", q: "Pens cost GH₵ <b>p</b> each. What is the cost of 6 pens and one GH₵ 10 book?", a: "6p + 10", o: ["6(p + 10)", "16p", "p + 16"], e: "6 pens cost 6p, then add the book: 6p + 10." },
+      { s: "Words → expressions", q: "Write as an expression: <b>take a number n away from 20, then multiply by 3</b>", a: "3(20 − n)", o: ["3 × 20 − n", "20 − 3n", "3n − 20"], e: "Brackets show the subtraction happens first: 3(20 − n)." },
+      { s: "Parts of an expression", q: "In <b>4x² − 3y + 7</b>, what is the coefficient of y?", a: "−3", o: ["3", "y", "7"], e: "The coefficient is the number in front of the letter, and the sign goes with it: −3." },
+      { s: "Parts of an expression", q: "How many terms are in <b>4x² − 3y + 7</b>?", a: "3", o: ["2", "4", "1"], e: "Terms are separated by + or −: 4x², −3y and 7." },
+      { s: "Parts of an expression", q: "Which pair are <b>like terms</b>?", a: "3ab and −5ab", o: ["2x and 2x²", "4x and 4y", "5 and 5x"], e: "Like terms have exactly the same letters and powers. 3ab and −5ab both have ab." },
+      { s: "Collecting like terms", q: "Simplify: <b>4x + 3x + x</b>", a: "8x", o: ["7x", "8x³", "7x²"], e: "4 + 3 + 1 = 8 (a lone x means 1x), so 8x. The power does not change." },
+      { s: "Collecting like terms", q: "Simplify: <b>3x − 4x − 2x</b>", a: "−3x", o: ["3x", "−9x", "−x"], e: "3 − 4 − 2 = −3, so −3x." },
+      { s: "Collecting like terms", q: "Simplify: <b>2p − 3q + 3p + 5q</b>", a: "5p + 2q", o: ["5p − 8q", "7pq", "5p + 8q"], e: "p terms: 2p + 3p = 5p. q terms: −3q + 5q = 2q." },
+      { s: "Collecting like terms", q: "Simplify: <b>5x + 4 − 9y + 3x + 2y − 7</b>", a: "8x − 7y − 3", o: ["8x + 7y − 3", "8x − 11y + 11", "x − 3"], e: "x: 5x + 3x = 8x. y: −9y + 2y = −7y. Numbers: 4 − 7 = −3." },
+      { s: "Collecting like terms", q: "Simplify: <b>7xy + 5x − 4x + 2xy − 3</b>", a: "9xy + x − 3", o: ["10xy − 3", "9xy + 9x − 3", "9x²y + x − 3"], e: "xy: 7xy + 2xy = 9xy. x: 5x − 4x = x. The −3 stays." },
+      { s: "Collecting like terms", q: "Simplify: <b>6a + 2b − a + 5b − 4</b>", a: "5a + 7b − 4", o: ["7a + 7b − 4", "5a + 3b − 4", "12ab − 4"], e: "a: 6a − a = 5a. b: 2b + 5b = 7b. The −4 stays." },
+      { s: "Collecting like terms", q: "A triangle has sides <b>2a</b>, <b>a + 3</b> and <b>3a − 1</b>. What is its perimeter?", a: "6a + 2", o: ["6a + 4", "5a + 2", "6a − 2"], e: "Add all sides: 2a + a + 3a = 6a and 3 − 1 = 2, so 6a + 2." },
+      { s: "Multiply and divide", q: "Simplify: <b>4p × 8p²</b>", a: "32p³", o: ["32p²", "12p³", "32p"], e: "4 × 8 = 32, and p × p² = p¹⁺² = p³." },
+      { s: "Multiply and divide", q: "Simplify: <b>−2a × 4c × 5b</b>", a: "−40abc", o: ["40abc", "−11abc", "−30abc"], e: "−2 × 4 × 5 = −40. Write the letters in order: abc." },
+      { s: "Multiply and divide", q: "Simplify: <b>20m³n ÷ 5mn</b>", a: "4m²", o: ["4m³", "15m²", "4m²n"], e: "20 ÷ 5 = 4, m³ ÷ m = m², n ÷ n = 1." },
+      { s: "Multiply and divide", q: "Simplify: <b>12x³y² ÷ 16xy⁴</b>", a: "3x² ⁄ 4y²", o: ["3x²y² ⁄ 4", "4x² ⁄ 3y²", "3x³ ⁄ 4y²"], e: "12⁄16 = 3⁄4, x³ ÷ x = x², and y² ÷ y⁴ leaves y² on the bottom." },
+      { s: "Substitution", q: "If x = 2, y = 4 and z = −1, find <b>3x² − y + 5z</b>", a: "3", o: ["13", "27", "−3"], e: "3(2)² − 4 + 5(−1) = 12 − 4 − 5 = 3. Do the power before multiplying." },
+      { s: "Substitution", q: "If x = 2 and z = −1, find <b>4x + z²</b>", a: "9", o: ["7", "6", "−9"], e: "4(2) + (−1)² = 8 + 1 = 9. A negative number squared is positive." },
+      { s: "Substitution", q: "If y = 4 and z = −1, find <b>2y − 3z</b>", a: "11", o: ["5", "−11", "1"], e: "2(4) − 3(−1) = 8 + 3 = 11." },
+      { s: "Substitution", q: "If x = 2, y = 4 and z = −1, find <b>x²y − 5z</b>", a: "21", o: ["11", "16", "36"], e: "(2)²(4) − 5(−1) = 16 + 5 = 21." },
+      { s: "Substitution", q: "If a = 3 and b = −2, find <b>a² − 2b</b>", a: "13", o: ["5", "10", "−13"], e: "(3)² − 2(−2) = 9 + 4 = 13." }
+    ] }
+];
+
+const Practice = (() => {
+  const state = {};   // per set: { order: [...], picks: {qIndex: optionText}, key: bool }
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const get = set => state[set.id] || (state[set.id] = { order: set.questions.map(x => shuffle([x.a, ...x.o])), picks: {}, key: false });
+  const bestKey = (u, set) => `ybt_practice_best_${u.id}_${set.id}`;
+  const best = (u, set) => { try { return JSON.parse(localStorage.getItem(bestKey(u, set)) || "null"); } catch (e) { return null; } };
+  const saveBest = (u, set, st) => {
+    const n = set.questions.length, done = Object.keys(st.picks).length;
+    if (done < n) return;
+    const right = set.questions.filter((x, i) => st.picks[i] === x.a).length, b = best(u, set);
+    if (!b || right > b.right) try { localStorage.setItem(bestKey(u, set), JSON.stringify({ right, n, date: today() })); } catch (e) {}
+  };
+  const reset = set => { delete state[set.id]; };
+  return { get, best, saveBest, reset };
+})();
 
 /* ============================================================
    5. PAGES
@@ -3103,6 +3190,82 @@ const Pages = {
     mount() {
       Pages.learn.mount();
       setTimeout(() => { const el = $("#class-schedule"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 60);
+    }
+  },
+
+  practice: {
+    title: "Math Practice",
+    render() {
+      const u = Auth.current();
+      if (!u) return `<div class="card authbox" style="text-align:center"><h1>➗ Math Tutoring · Practice</h1>
+        <p class="muted">Practice questions are for Youth Bridge Tutors students and volunteers. Please log in to see them.</p>
+        <a class="btn" href="#/login">Log in</a> <a class="btn alt" href="#/signup">Student sign up</a></div>`;
+      const tutor = u.role !== "mentee";
+      const wk = Number(new URLSearchParams(Router.hash().split("?")[1] || "").get("week")) || 0;
+      const weeks = [...new Set(PRACTICE_SETS.map(x => x.week || 1))].sort((a, b) => a - b);
+      const setsOf = w => PRACTICE_SETS.filter(x => (x.week || 1) === w);
+      if (!wk || !weeks.includes(wk)) return `<p style="margin:0"><a href="#/schedule">← Math Tutoring</a></p>
+        <h1 style="margin-top:.2rem">➗ Math Tutoring · Practice Questions</h1>
+        <p class="muted" style="margin-top:-.3rem">Questions are organized by week. Open a folder to start.</p>
+        <div class="pq-folders">${weeks.slice().reverse().map(w => {
+          const sets = setsOf(w), n = sets.reduce((t, x) => t + x.questions.length, 0);
+          const right = sets.reduce((t, x) => { const b = Practice.best(u, x); return t + (b ? b.right : 0); }, 0);
+          const tried = sets.some(x => Practice.best(u, x)), label = sets.find(x => x.weekLabel)?.weekLabel;
+          return `<a class="card pq-folder" href="#/practice?week=${w}"><div class="pq-ficon">📁</div>
+            <div style="flex:1;min-width:0"><h3 style="margin:0">Week ${w}${w === weeks[weeks.length - 1] ? ' <span class="tag">New</span>' : ""}</h3>
+              ${label ? `<div class="muted" style="font-size:.85rem">${esc(label)}</div>` : ""}
+              <div style="margin:.35rem 0">${sets.map(x => `<span class="tag gray">${esc(x.title)}</span>`).join("")}</div>
+              <span class="muted" style="font-size:.88rem">${n} questions${tried ? ` · best score ${right} / ${n}` : " · not started"}</span></div>
+            <div class="pq-open">Open →</div></a>`;
+        }).join("")}</div>
+        <p class="muted" style="text-align:center;margin-top:1.5rem">New weeks are added as classes go on.</p>`;
+      const sets = setsOf(wk), label = sets.find(x => x.weekLabel)?.weekLabel;
+      return `<p style="margin:0"><a href="#/schedule">← Math Tutoring</a> / <a href="#/practice">All weeks</a></p>
+        <h1 style="margin-top:.2rem">📂 Week ${wk} · Math Practice</h1>
+        <p class="muted" style="margin-top:-.3rem">${label ? esc(label) + " · " : ""}Pick an answer (A, B, C or D) for each question. You'll see right away if it's correct, with a short explanation.${tutor ? " As a tutor, you can also open the answer key." : ""}</p>
+        ${sets.map(set => Pages.practice.setHtml(set, u, tutor)).join("")}
+        <p style="text-align:center"><a class="btn ghost" href="#/practice">← Back to all weeks</a></p>`;
+    },
+    setHtml(set, u, tutor) {
+      const st = Practice.get(set), n = set.questions.length, done = Object.keys(st.picks).length;
+      const right = set.questions.filter((x, i) => st.picks[i] === x.a).length, b = Practice.best(u, set);
+      let lastSec = "";
+      const qs = set.questions.map((x, i) => {
+        const pick = st.picks[i], answered = pick !== undefined, sec = x.s !== lastSec ? `<h3 class="pq-sec">${esc(x.s)}</h3>` : "";
+        lastSec = x.s;
+        const L = o => "ABCD"[st.order[i].indexOf(o)], keyL = L(x.a);
+        const opts = st.order[i].map(o => {
+          const cls = answered ? (o === x.a ? "right" : o === pick ? "wrong" : "") : (st.key && o === x.a ? "key" : "");
+          return `<button class="pq-opt ${cls}" data-set="${set.id}" data-q="${i}" data-o="${esc(o)}" ${answered ? "disabled" : ""}><span class="pq-L">${L(o)}</span>${esc(o)}</button>`;
+        }).join("");
+        const fb = answered ? `<div class="pq-fb ${pick === x.a ? "ok" : "no"}"><b>${pick === x.a ? "✓ Correct!" : "✗ Not quite. The answer is " + keyL + ": " + esc(x.a) + "."}</b> ${esc(x.e)}</div>`
+          : st.key ? `<div class="pq-fb key"><b>Answer: ${keyL} (${esc(x.a)}).</b> ${esc(x.e)}</div>` : "";
+        return `${sec}<div class="card pq"><div class="pq-n">Question ${i + 1}</div><p class="pq-q">${x.q}</p><div class="pq-opts">${opts}</div>${fb}</div>`;
+      }).join("");
+      return `<section class="pq-set" id="set-${set.id}">
+        <div class="card pq-head"><div style="flex:1;min-width:240px"><span class="tag">${esc(set.level)}</span>
+          <h2 style="margin:.3rem 0 .2rem">${esc(set.title)}</h2><p class="muted" style="margin:0">${esc(set.intro)}</p></div>
+          <div class="pq-score"><div class="time">${right} / ${n}</div><span class="muted">correct · ${done} of ${n} answered</span>
+            <div class="progress"><i style="width:${Math.round(done / n * 100)}%"></i></div>
+            ${b ? `<span class="muted" style="font-size:.85rem">Best score: ${b.right} / ${b.n}</span>` : ""}</div></div>
+        ${done === n ? `<div class="notice" style="font-size:1rem">🎉 You finished! Score: <b>${right} / ${n}</b>. ${right === n ? "Perfect!" : "Look at the explanations for the ones you missed, then try again."}</div>` : ""}
+        ${qs}
+        <p style="text-align:center"><button class="btn alt" data-reset="${set.id}">↺ Start over</button>
+          ${tutor ? `<button class="btn ghost" data-key="${set.id}">${st.key ? "Hide" : "Show"} answer key</button>` : ""}</p></section>`;
+    },
+    mount() {
+      const u = Auth.current(); if (!u) return;
+      const setOf = id => PRACTICE_SETS.find(s => s.id === id);
+      $$(".pq-opt").forEach(b => b.onclick = () => {
+        const set = setOf(b.dataset.set), st = Practice.get(set);
+        st.picks[b.dataset.q] = b.dataset.o; Practice.saveBest(u, set, st);
+        const y = window.scrollY; route.last = null; route(); window.scrollTo(0, y);
+      });
+      $$("[data-reset]").forEach(b => b.onclick = () => { Practice.reset(setOf(b.dataset.reset)); route.last = null; route(); });
+      $$("[data-key]").forEach(b => b.onclick = () => {
+        const st = Practice.get(setOf(b.dataset.key)); st.key = !st.key;
+        const y = window.scrollY; route.last = null; route(); window.scrollTo(0, y);
+      });
     }
   },
 
@@ -3526,6 +3689,7 @@ const Pages = {
         <h1 style="margin:0">👋 Hi, ${esc(u.name.split(" ")[0])}</h1>
         <div>${u.role === "admin" ? '<a class="btn alt sm" href="#/team">✔ Verify hours (Team Tools)</a>' : ""}<button class="btn ghost sm" id="logout">Log out</button></div></div>
       <p class="muted">${esc(u.email)} · ${u.role === "admin" ? "Advisor / Founder" : "Volunteer Tutor"}</p>
+      <div class="notice" style="font-size:1rem">➗ <b>Math Practice</b> is now under the Math Tutoring class: <a href="#/practice">open it here</a> (tutors can view the answer key).</div>
       ${Pages.volunteer.myClasses(u)}
       ${Pages.volunteer.courseProposals(u)}
       <h2>🕒 My volunteer hours</h2>
@@ -3998,7 +4162,7 @@ function route() {
   if (samePage) $("#app").style.minHeight = $("#app").offsetHeight + "px";   // avoid a jump while re-drawing
   $("#app").innerHTML = page.render();
   page.mount && page.mount();
-  $$("#navList a").forEach(a => a.classList.toggle("active", a.dataset.route === (id === "schedule" ? "learn" : id === "feedback" ? "login" : Pages[id] ? id : "home")));
+  $$("#navList a").forEach(a => a.classList.toggle("active", a.dataset.route === (id === "schedule" || id === "practice" ? "learn" : id === "feedback" ? "login" : Pages[id] ? id : "home")));
   $$("#footer a").forEach(a => a.style.textDecoration = (a.dataset.int || a.getAttribute("href")) === "#/" + id ? "underline" : "");
   const u = Auth.current(), ll = $('#navList a[data-route="login"]');
   if (ll) { ll.textContent = u ? `👤 ${u.firstName || u.name.split(" ")[0]}` : "Login"; ll.setAttribute("href", u ? homeFor(u) : "#/login"); }
